@@ -1,6 +1,26 @@
 library('shiny')
 library('shinyBS')
 
+## Data Studio (formerly Looker Studio) report with the visitors to the
+## recount2 websites (this one and the recount R package website) by country,
+## from the recount2 Google Analytics property (G-3TH8324PW3). The section with
+## the map is not shown if visitors_embed_url is empty.
+visitors_embed_url <-
+    'https://datastudio.google.com/embed/reporting/20a077bb-0e3d-4e26-81ac-6c8a2883de38/page/fMUFG'
+visitors_report_url <-
+    'https://datastudio.google.com/reporting/20a077bb-0e3d-4e26-81ac-6c8a2883de38'
+
+visitors_section <- if (visitors_embed_url != '') tagList(
+    tags$hr(),
+    h3('Where our visitors come from'),
+    p('The number of visitors to the recount2 websites (this website and the ', tags$a(href = 'https://leekgroup.github.io/recount/', 'recount R package website', .noWS = 'outside'), ') by country, from Google Analytics. You can also open the ', tags$a(href = visitors_report_url, 'full report', .noWS = 'outside'), '.'),
+    tags$iframe(src = visitors_embed_url,
+        title = 'Visitors to the recount2 websites by country',
+        loading = 'lazy', allowfullscreen = NA,
+        style = 'width: 100%; aspect-ratio: 1000 / 450; border: 0;',
+        sandbox = 'allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox')
+)
+
 shinyUI(navbarPage(
     title = 'recount2: analysis-ready RNA-seq gene and exon counts datasets',
     tabPanel('Datasets',
@@ -57,7 +77,8 @@ shinyUI(navbarPage(
         ),
         tags$hr(),
         h3('Support'),
-        p('If you need help with the ', HTML('<a href="http://bioconductor.org/packages/recount" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-recount\', 1)">recount</a>'), ' Bioconductor package please get in touch via the ', HTML('<a href="https://support.bioconductor.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-support\', 1)">Bioconductor support website</a> '), '(remember to use the ', strong('recount'), ' tag). ', HTML('Please check this post on <a href="http://lcolladotor.github.io/2017/03/06/How-to-ask-for-help-for-Bioconductor-packages/#.WMGjvBIrJoM">how to ask for help for Bioconductor packages</a>.'), ' For support on reproducing the recount2 project, please get in touch via the ', HTML('<a href="https://github.com/leekgroup/recount-website/issues" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'issues-recount-web\', 1)">recount-website repository</a>.'))
+        p('If you need help with the ', HTML('<a href="http://bioconductor.org/packages/recount" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-recount\', 1)">recount</a>'), ' Bioconductor package please get in touch via the ', HTML('<a href="https://support.bioconductor.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-support\', 1)">Bioconductor support website</a> '), '(remember to use the ', strong('recount'), ' tag). ', HTML('Please check this post on <a href="http://lcolladotor.github.io/2017/03/06/How-to-ask-for-help-for-Bioconductor-packages/#.WMGjvBIrJoM">how to ask for help for Bioconductor packages</a>.'), ' For support on reproducing the recount2 project, please get in touch via the ', HTML('<a href="https://github.com/leekgroup/recount-website/issues" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'issues-recount-web\', 1)">recount-website repository</a>.')),
+        visitors_section
     ),
     tabPanel('Popular datasets',
         DT::dataTableOutput('popular')
