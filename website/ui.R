@@ -691,9 +691,10 @@ page_navbar(
     fillable = FALSE,
     navbar_options = navbar_options(bg = "#FFFFFF", theme = "light"),
     header = tags$head(
+        ## No favicon.ico: shinyapps.io replaces any app file with that name
+        ## with its own icon, which browsers would then show
         tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
         tags$link(rel = "icon", type = "image/png", sizes = "32x32", href = "favicon-32x32.png"),
-        tags$link(rel = "alternate icon", href = "favicon.ico"),
         tags$link(rel = "apple-touch-icon", href = "apple-touch-icon.png"),
         tags$meta(
             name = "description",

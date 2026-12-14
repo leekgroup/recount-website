@@ -100,7 +100,6 @@ rsconnect::deployApp(
             "google-analytics.js",
             "favicon.svg",
             "favicon-32x32.png",
-            "favicon.ico",
             "apple-touch-icon.png",
             "recount2-logo.png",
             "LICENSE.txt",
