@@ -1,0 +1,444 @@
+/* recount2 website styles, based on the recount3 study explorer ones. The
+   colors come from the recount2 logo. */
+:root {
+    --r3-red: #FF0000;
+    --r3-green: #20DC0D;
+    --r3-blue: #4100E2;
+    --r3-blue-soft: #EFEBFC;
+}
+
+/* Navigation bar, with the colors of the logo bars as a bottom border */
+.navbar {
+    box-shadow: 0 1px 3px rgba(20, 20, 50, 0.08);
+    border-bottom: 3px solid transparent;
+    border-image: linear-gradient(
+        90deg,
+        var(--r3-red) 0 33.3%,
+        var(--r3-green) 33.3% 66.6%,
+        var(--r3-blue) 66.6% 100%
+    ) 1;
+}
+.brand-logo {
+    height: 30px;
+    width: auto;
+}
+.brand-name {
+    font-weight: 300;
+    font-size: 1.15rem;
+    color: #444;
+    letter-spacing: 0.02em;
+}
+@media (max-width: 400px) {
+    .brand-logo { height: 22px; }
+    .brand-name { font-size: 1rem; }
+}
+
+/* Introduction */
+.hero {
+    margin-bottom: 1rem;
+}
+.hero-title {
+    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 2rem);
+    font-weight: 700;
+    color: #23234d;
+    margin-bottom: 0.4rem;
+}
+.hero-lead {
+    font-size: 1.02rem;
+    color: #4a4a5a;
+    max-width: 62rem;
+}
+.how-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+}
+.how-step {
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+.how-step-number {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    color: #fff;
+    font-weight: 700;
+    background: var(--r3-blue);
+}
+.how-step:nth-child(1) .how-step-number { background: var(--r3-red); }
+.how-step:nth-child(2) .how-step-number { background: #179A0A; }
+
+/* Cards */
+.card {
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: 0 1px 2px rgba(20, 20, 50, 0.04), 0 4px 16px rgba(20, 20, 50, 0.04);
+}
+.card-header {
+    background: #fff;
+    font-weight: 600;
+}
+.card-step {
+    font-size: 1.05rem;
+}
+.project-id {
+    font-family: var(--bs-font-monospace);
+    font-weight: 600;
+}
+
+/* Sidebar */
+.bslib-sidebar-layout > .sidebar {
+    background: #fff;
+    border-radius: 0.5rem;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+}
+@media (min-width: 576px) {
+    .bslib-sidebar-layout > .sidebar > .sidebar-content {
+        position: sticky;
+        top: 1rem;
+    }
+}
+.sidebar .form-text a,
+.form-text a {
+    white-space: nowrap;
+}
+.sidebar .btn {
+    width: 100%;
+}
+
+/* Table of projects */
+table.dataTable tbody tr {
+    cursor: pointer;
+}
+table.dataTable tbody tr:hover > * {
+    background-color: var(--r3-blue-soft) !important;
+}
+table.dataTable td.abstract-cell {
+    color: #666;
+    font-size: 0.85rem;
+    min-width: 16rem;
+}
+table.dataTable td.dt-nowrap {
+    white-space: nowrap;
+}
+table.dataTable thead th {
+    white-space: nowrap;
+}
+.dt-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+}
+.dt-bottom .dataTables_length,
+.dt-bottom .dataTables_info,
+.dt-bottom .dataTables_paginate,
+.dt-bottom .dt-length,
+.dt-bottom .dt-info,
+.dt-bottom .dt-paging {
+    padding-top: 0 !important;
+    margin: 0 !important;
+}
+.dt-bottom .pagination {
+    margin: 0;
+    flex-wrap: wrap;
+}
+
+/* Selected project */
+.empty-state {
+    border-style: dashed;
+    box-shadow: none;
+    background: transparent;
+}
+.empty-icon {
+    font-size: 2rem;
+    color: var(--r3-blue);
+    opacity: 0.6;
+    margin-bottom: 0.5rem;
+}
+.project-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 0.6rem;
+}
+.project-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+}
+.project-facts .fact {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: var(--r3-blue-soft);
+    color: #2c1580;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+.project-facts a.fact:hover {
+    background: #ddd4fa;
+}
+details.abstract {
+    margin-bottom: 1rem;
+}
+details.abstract summary {
+    cursor: pointer;
+    color: var(--bs-primary);
+    font-size: 0.95rem;
+}
+details.abstract p {
+    margin-top: 0.5rem;
+    color: #444;
+    font-size: 0.92rem;
+    max-width: 62rem;
+}
+.annotation-picker {
+    max-width: 34rem;
+    margin-bottom: 0.5rem;
+}
+.nav-underline .nav-link {
+    white-space: nowrap;
+}
+@media (max-width: 575.98px) {
+    .nav-underline {
+        column-gap: 1rem;
+        row-gap: 0.25rem;
+    }
+}
+
+/* Code blocks with a copy button */
+.code-block {
+    margin-bottom: 1rem;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    background: #1f2033;
+}
+.code-block-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 0.5rem 0.3rem 1rem;
+    background: #2b2c45;
+    color: #b9bad6;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+.code-block pre {
+    background: transparent;
+    color: #e8e8f2;
+    padding: 0.9rem 1rem;
+    margin: 0;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    border: 0;
+    border-radius: 0;
+}
+.code-block pre code {
+    color: inherit;
+    padding: 0;
+    background: transparent;
+}
+.copy-btn {
+    color: #e8e8f2;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0.1rem 0.6rem;
+    font-size: 0.8rem;
+    text-transform: none;
+    letter-spacing: normal;
+}
+.copy-btn:hover,
+.copy-btn:focus {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+.tips li {
+    margin-bottom: 0.25rem;
+}
+
+/* Lists of files */
+.file-list {
+    list-style: none;
+    padding-left: 0;
+}
+.file-list li {
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+}
+.file-list li a {
+    font-weight: 500;
+    text-decoration: none;
+}
+.file-list li a .fa,
+.file-list li a svg {
+    margin-right: 0.35rem;
+}
+
+/* Help page */
+.steps-list li {
+    margin-bottom: 0.6rem;
+}
+.help-page .accordion-button {
+    font-weight: 500;
+}
+
+/* Tighter spacing in the sidebar */
+.sidebar .form-group,
+.sidebar .shiny-input-container {
+    margin-bottom: 0.4rem;
+}
+.sidebar .form-text {
+    margin-top: 0 !important;
+    margin-bottom: 0.9rem !important;
+}
+
+/* Phones: a visible "Search & filter" button for the collapsed sidebar, and
+   a more compact introduction */
+@media (max-width: 575.98px) {
+    .bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        width: auto;
+        padding: 0.45rem 0.9rem;
+        border: 1px solid var(--bs-primary);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--bs-primary);
+        font-weight: 600;
+        box-shadow: 0 1px 4px rgba(20, 20, 50, 0.12);
+    }
+    .bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle::after {
+        content: "Search & filter";
+    }
+    .how-steps {
+        gap: 0.4rem;
+    }
+    .how-step {
+        padding: 0.5rem 0.75rem;
+        align-items: center;
+    }
+    .how-step .small {
+        display: none;
+    }
+    .how-step-number {
+        width: 1.6rem;
+        height: 1.6rem;
+        font-size: 0.9rem;
+    }
+    .hero-lead {
+        font-size: 0.95rem;
+    }
+}
+.mobile-title {
+    white-space: normal;
+    font-family: var(--bs-body-font-family);
+    font-size: 0.85rem;
+    color: #444;
+    margin-top: 0.15rem;
+}
+table.dataTable tr.selected .mobile-title {
+    color: inherit;
+}
+@media (max-width: 575.98px) {
+    .bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle {
+        white-space: nowrap;
+        width: max-content !important;
+        max-width: none;
+    }
+}
+.samples-range .shiny-input-container {
+    flex: 1 1 0;
+    min-width: 0;
+}
+.samples-range .control-label {
+    font-size: 0.8rem;
+    color: #666;
+    margin-bottom: 0.1rem;
+}
+
+/* Map of the visitors, embedded from Data Studio */
+.visitors-map {
+    width: 100%;
+    aspect-ratio: 1000 / 450;
+    border: 0;
+}
+
+/* Files of a project */
+.file-group {
+    margin-bottom: 1rem;
+}
+.file-list .file-name {
+    display: block;
+    color: #777;
+    font-family: var(--bs-font-monospace);
+    font-size: 0.78rem;
+    padding-left: 1.35rem;
+}
+details.tissue-files summary {
+    cursor: pointer;
+    color: var(--bs-primary);
+    font-size: 0.9rem;
+    margin: 0.4rem 0;
+}
+.tissue-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.25rem 0 0.5rem;
+}
+.tissue-links a {
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--r3-blue-soft);
+    color: #2c1580;
+    font-size: 0.82rem;
+    text-decoration: none;
+}
+.tissue-links a:hover {
+    background: #ddd4fa;
+}
+
+/* Notes and lists */
+.recount3-note {
+    max-width: 62rem;
+    margin-bottom: 1rem;
+}
+.publications li {
+    margin-bottom: 0.45rem;
+}
+
+/* R session information */
+details.session-info summary {
+    cursor: pointer;
+    color: var(--bs-primary);
+    margin-bottom: 0.5rem;
+}
+details.session-info pre {
+    max-height: 32rem;
+    font-size: 0.78rem;
+}
+
+/* recount2 changes to the recount3 styles */
+.brand-logo {
+    margin-right: 0.75rem;
+}
+.projects-card table.dataTable {
+    width: 100% !important;
+}

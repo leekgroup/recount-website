@@ -1,184 +1,720 @@
-library('shiny')
-library('shinyBS')
+## The packages, data, and helper functions are in global.R
 
-## Data Studio (formerly Looker Studio) report with the visitors to the
-## recount2 websites (this one and the recount R package website) by country,
-## from the recount2 Google Analytics property (G-3TH8324PW3). The section with
-## the map is not shown if visitors_embed_url is empty.
-visitors_embed_url <-
-    'https://datastudio.google.com/embed/reporting/20a077bb-0e3d-4e26-81ac-6c8a2883de38/page/fMUFG'
-visitors_report_url <-
-    'https://datastudio.google.com/reporting/20a077bb-0e3d-4e26-81ac-6c8a2883de38'
-
-visitors_section <- if (visitors_embed_url != '') tagList(
-    tags$hr(),
-    h3('Where our visitors come from'),
-    p('The number of visitors to the recount2 websites (this website and the ', tags$a(href = 'https://leekgroup.github.io/recount/', 'recount R package website', .noWS = 'outside'), ') by country, from Google Analytics. You can also open the ', tags$a(href = visitors_report_url, 'full report', .noWS = 'outside'), '.'),
-    tags$iframe(src = visitors_embed_url,
-        title = 'Visitors to the recount2 websites by country',
-        loading = 'lazy', allowfullscreen = NA,
-        style = 'width: 100%; aspect-ratio: 1000 / 450; border: 0;',
-        sandbox = 'allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox')
+app_theme <- bs_theme(
+    version = 5,
+    primary = "#4100E2",
+    success = "#1E9E0F",
+    danger = "#D10000",
+    "body-bg" = "#F5F6FA",
+    base_font = font_collection(
+        "system-ui",
+        "-apple-system",
+        "Segoe UI",
+        "Roboto",
+        "Helvetica Neue",
+        "Arial",
+        "sans-serif"
+    ),
+    code_font = font_collection(
+        "ui-monospace",
+        "SFMono-Regular",
+        "Menlo",
+        "Consolas",
+        "monospace"
+    ),
+    "border-radius" = "0.5rem"
 )
 
-shinyUI(navbarPage(
-    title = 'recount2: analysis-ready RNA-seq gene and exon counts datasets',
-    tabPanel('Datasets',
-        tags$head(
-            includeScript("google-analytics.js"),
-            tags$script(src = 'highlight.pack.js'),
-            tags$script(src = 'shiny-showcase.js'),
-            tags$link(rel = "stylesheet", type = "text/css",
-                href = "rstudio.css")
+## One step of the "how it works" strip
+how_step <- function(number, title, text) {
+    tags$div(
+        class = "how-step",
+        tags$span(class = "how-step-number", number),
+        tags$div(tags$strong(title), tags$div(class = "small text-muted", text))
+    )
+}
+
+## One entry of the glossary
+glossary_item <- function(term, ...) {
+    accordion_panel(title = term, ...)
+}
+
+## A publication
+publication <- function(authors, title, url, journal, year, doi) {
+    tags$li(
+        HTML(authors),
+        ". ",
+        ext_link(title, url),
+        ". ",
+        tags$em(journal, .noWS = "outside"),
+        ", ",
+        year,
+        ". doi: ",
+        doi,
+        "."
+    )
+}
+
+gencode_url <- "https://www.gencodegenes.org/human/release_25.html"
+
+find_panel <- layout_sidebar(
+    fillable = FALSE,
+    border = FALSE,
+    sidebar = sidebar(
+        id = "filters",
+        title = "Filter projects",
+        width = 310,
+        gap = "0.25rem",
+        open = list(desktop = "open", mobile = "closed"),
+        textInput(
+            "search",
+            "Search",
+            placeholder = "brain, autism, SRP009615…"
         ),
-        bsAlert('updatealert'),
-        HTML('<a href="https://github.com/leekgroup/recount-website" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'github-recount-web\', 1)">'), img(src='https://raw.githubusercontent.com/leekgroup/recount-website/master/website/recount.png', align = "left", 'style' = 'padding-right:18px', width = '300'), HTML('</a>'),
-        h3('A multi-experiment resource of analysis-ready RNA-seq gene and exon count datasets'),
-        p(strong('recount2'), ' is an online resource consisting of RNA-seq gene and exon counts as well as coverage bigWig files for 2041 different studies. It is the second generation of the ', HTML('<a href="http://bowtie-bio.sourceforge.net/recount/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'recount-old\', 1)">ReCount project</a>.'), ' The raw sequencing data were processed with ', HTML('<a href="http://rail.bio" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'rail-rna\', 1)">Rail-RNA</a>'), ' as described in the recount2 paper and at ', HTML('<a href="https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-1118-6" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'paper-rail\', 1)">Nellore et al, Genome Biology, 2016</a>'), ' which created the coverage bigWig files. For ease of statistical analysis, for each study we created count tables at the gene and exon levels and extracted phenotype data, which we provide in their raw formats as well as in RangedSummarizedExperiment R objects (described in the ', HTML('<a href="http://bioconductor.org/packages/SummarizedExperiment" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-SE\', 1)">SummarizedExperiment</a>'), ' Bioconductor package). We also computed the mean coverage per study and provide it in a bigWig file, which can be used with the ', HTML('<a href="http://bioconductor.org/packages/derfinder" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-derfinder\', 1)">derfinder</a>'), ' Bioconductor package to perform annotation-agnostic differential expression analysis at the expressed regions-level as described at ', HTML('<a href="https://academic.oup.com/nar/article-lookup/doi/10.1093/nar/gkw852" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'paper-derfinder\', 1)">Collado-Torres et al, Nucleic Acids Research, 2017</a>.'), ' The count tables, RangedSummarizeExperiment objects, phenotype tables, sample bigWigs, mean bigWigs, and file information tables are ready to use and freely available here. We also created the ',  HTML('<a href="http://bioconductor.org/packages/recount" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-recount\', 1)">recount</a>'), ' Bioconductor package which allows you to search and download the data for a specific study. By taking care of several preprocessing steps and combining many datasets into one easily-accessible website, we make finding and analyzing RNA-seq data considerably more straightforward.'),
-        tags$hr(),
-        h3('Main publication'),
-        tags$ul(
-            tags$li(HTML('<b>Collado-Torres L</b>, <b>Nellore A</b>, Kammers K, Ellis SE, Taub MA, Hansen KD, Jaffe AE, Langmead B, Leek JT. <a href="http://www.nature.com/nbt/journal/v35/n4/full/nbt.3838.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'recount-nbiotech\', 1)">Reproducible RNA-seq analysis using <i>recount2</i></a>. <i>Nature Biotechnology</i>, 2017. doi: 10.1038/nbt.3838.'))
+        tags$div(
+            class = "form-text mt-n2 mb-2",
+            "Searches the project IDs and abstracts."
         ),
-        tags$hr(),
-        h3('Related publications'),
-        tags$ul(
-            tags$li(HTML('<b>Nellore A</b>, Collado-Torres L, Jaffe AE, Alquicira-Hernández J, Wilks C, Pritt J, Morton J, Leek JT, Langmead B. <a href="https://academic.oup.com/bioinformatics/article/33/24/4033/2525684" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'rail-rna-paper\', 1)">Rail-RNA: scalable analysis of RNA-seq splicing and coverage</a>. <i>Bioinformatics</i>, 2017. doi: 10.1093/bioinformatics/btw575.')),
-            tags$li(HTML('<b>Nellore A</b>, Wilks C, Hansen KD, Leek JT, Langmead B. <a href="https://academic.oup.com/bioinformatics/article/32/16/2551/1743271" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'rail-rna-dbgap-paper\', 1)">Rail-dbGaP: analyzing dbGaP-protected data in the cloud with Amazon Elastic MapReduce</a>. <i>Bioinformatics</i>, 2016. doi: 10.1093/bioinformatics/btw177.')),
-            tags$li(HTML('<b>Nellore A</b>, Jaffe AE, Fortin JP, Alquicira-Hernández J, Collado-Torres L, Wang S, Phillips RA, Karbhari N, Hansen KD, Langmead B, Leek JT. <a href="https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-1118-6" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'rail-rna-paper\', 1)">Human splicing diversity and the extent of unannotated splice junctions across human RNA-seq samples on the Sequence Read Archive</a>. <i>Genome Biology</i>, 2016. doi: 10.1186/s13059-016-1118-6.')),
-            tags$li(HTML('<b>Ellis SE</b>, Collado-Torres L, Jaffe AE, Leek JT. <a href="https://doi.org/10.1093/nar/gky102" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'phenopredict\', 1)">Improving the value of public RNA-seq expression data by phenotype prediction</a>. <i>Nucleic Acids Research</i>, 2018. doi: 10.1093/nar/gky102.')),
-            tags$li(HTML('<b>Collado-Torres L</b>, Nellore A, Jaffe AE. <a href="https://f1000research.com/articles/6-1558/v1" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'recount-workflow\', 1)">recount workflow: Accessing over 70,000 human RNA-seq samples with Bioconductor</a>. <i>F1000Research</i>, 2017. doi: 10.12688/f1000research.12223.1.')),
-            tags$li(HTML('<b>Wilks C</b>, Gaddipati P, Nellore A, Langmead B. <a href="https://academic.oup.com/bioinformatics/article/34/1/114/4101942" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'snaptron-bioinfo\', 1)">Snaptron: querying splicing patterns across tens of thousands of RNA-seq samples</a>. <i>Bioinformatics</i>, 2018. doi: 10.1093/bioinformatics/btx547.')),
-            tags$li(HTML('<b>Fu J</b>, Kammers K, Nellore A, Collado-Torres L, Leek JT, Taub MA. <a href="https://www.biorxiv.org/content/early/2018/05/25/247346" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'tx-biorxiv\', 1)">RNA-seq transcript quantification from reduced-representation data in recount2</a>. <i>bioRxiv</i>, 2018. doi: 10.1101/247346.')),
-            tags$li(HTML('<b>Kuri-Magaña H</b>, Collado-Torres L, Jaffe AE, Valdovinos-Torres H, Ovilla-Muñoz M, Téllez-Sosa JM, Bonifaz-Alfonzo LC, Martínez-Barnetche J. <a href="https://www.frontiersin.org/articles/10.3389/fimmu.2018.02679/full" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'ncCSR-frontimmmuno\', 1)">Non-coding Class Switch Recombination-Related Transcription in Human Normal and Pathological Immune Responses</a>. <i>Front. Immunol.</i>, 2018. doi: 10.3389/fimmu.2018.02679.')),
-            tags$li(HTML('<b>Ling JP</b>, Wilks C, Charles R, Ghosh D, Liang L, Santiago CP, Pang B, Venkataraman A, Clark BS, Nellore A, Langmead B, Blackshaw S. <a href="https://www.biorxiv.org/content/10.1101/501882v1" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'ascot-biorxiv\', 1)">ASCOT identifies key regulators of neuronal subtype-specific splicing</a>. <i>bioRxiv</i>, 2018. doi: 10.1101/384172.')),
-            tags$li(HTML('<b>Madugundu AK</b>, Na CH, Nirujogi RS, Renuse S, Kim KP, Burns KH, Wilks C, Langmead B, Ellis SE, Collado-Torres L, Halushka MK, Kim M-S, Pandey A. <a href="https://onlinelibrary.wiley.com/doi/10.1002/pmic.201800315" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'proteomics-recount\', 1)">Integrated transcriptomic and proteomic analysis of primary human umbilical vein endothelial cells</a>. <i>Proteomics</i>, 2019. doi: 10.1002/pmic.201800315.')),
-            tags$li(HTML('<b>Razmara A</b>, Ellis SE, Sokolowski DJ, Davis S, Wilson MD, Leek JT, Jaffe AE, Collado-Torres L. <a href="https://www.biorxiv.org/content/10.1101/618025v1" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'recountbrain-biorxiv\', 1)">recount-brain: a curated repository of human brain RNA-seq datasets metadata</a>. <i>bioRxiv</i>, 2019. doi: 10.1101/618025.')),
-            tags$li(HTML('<b>Imada EL</b>, <b>Sanchez DF</b>, Collado-Torres L, Wilks C, Matam T, Dinalankara W, Stupnikov A, Lobo-Pereira F, Yip CW, Yasuzawa K, Kondo N, Itoh M, Suzuki H, Kasukawa T, Hon CC, de Hoon H, Shin JW, Carninci P, FANTOM consortium, Jaffe AE, Leek JT, Favorov A, Franco GR, Langmead B, Marchionni L. <a href="https://www.biorxiv.org/content/10.1101/659490v1" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'fc-biorxiv\', 1)">Recounting the FANTOM Cage Associated Transcriptome</a>. <i>bioRxiv</i>, 2019. doi: 10.1101/659490.'))
+        selectInput("collection", "Data source", choices = collection_choices),
+        tags$div(
+            class = "form-text mt-n2 mb-2",
+            "Where the samples come from. GTEx and TCGA also have files for each tissue."
         ),
-        tags$hr(),
-        h3('The Datasets'),
-        DT::dataTableOutput('metadata'),
-        tags$hr(),
-        downloadButton('downloadData', 'Download list of studies matching search results'),
-        helpText('Note that GTEx is separated from this list.'),
-        tags$hr(),
-        h3('Authors'),
-        tags$ul(
-            tags$li(HTML('<a href="http://lcolladotor.github.io/about.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-leo\', 1)">Leonardo Collado-Torres</a>')),
-            tags$li(HTML('<a href="http://nellore.bio/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-abhi\', 1)">Abhinav Nellore</a>')),
-			tags$li(HTML('<a href="http://www.biostat.jhsph.edu/~kkammers/index.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-kai\', 1)">Kai Kammers</a>')),
-			tags$li(HTML('<a href="http://jtleek.com/people/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-shannon\', 1)">Shannon E Ellis</a>')),
-			tags$li(HTML('<a href="http://biostat.jhsph.edu/~mtaub/About.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-margaret\', 1)">Margaret A Taub</a>')),
-			tags$li(HTML('<a href="http://www.hansenlab.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-kasper\', 1)">Kasper D Hansen</a>')),
-			tags$li(HTML('<a href="http://aejaffe.com/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-andrew\', 1)">Andrew E Jaffe</a>')),
-            tags$li(HTML('<a href="http://www.cs.jhu.edu/~langmea/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-ben\', 1)">Ben Langmead</a>')),
-            tags$li(HTML('<a href="http://jtleek.com/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'about-jeff\', 1)">Jeff Leek</a>'))
+        tags$label(class = "form-label", "Number of samples"),
+        tags$div(
+            class = "d-flex gap-2 samples-range",
+            numericInput("min_samples", "Min", value = NA, min = 1, step = 1),
+            numericInput("max_samples", "Max", value = NA, min = 1, step = 1)
         ),
-        tags$hr(),
-        h3('Support'),
-        p('If you need help with the ', HTML('<a href="http://bioconductor.org/packages/recount" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-recount\', 1)">recount</a>'), ' Bioconductor package please get in touch via the ', HTML('<a href="https://support.bioconductor.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-support\', 1)">Bioconductor support website</a> '), '(remember to use the ', strong('recount'), ' tag). ', HTML('Please check this post on <a href="http://lcolladotor.github.io/2017/03/06/How-to-ask-for-help-for-Bioconductor-packages/#.WMGjvBIrJoM">how to ask for help for Bioconductor packages</a>.'), ' For support on reproducing the recount2 project, please get in touch via the ', HTML('<a href="https://github.com/leekgroup/recount-website/issues" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'issues-recount-web\', 1)">recount-website repository</a>.')),
-        visitors_section
+        tags$div(
+            class = "form-text",
+            "Leave empty for no limit. A minimum of 400 shows the largest projects."
+        ),
+        actionButton(
+            "reset",
+            "Reset filters",
+            icon = icon("rotate-left"),
+            class = "btn-outline-secondary btn-sm"
+        ),
+        tags$hr(class = "my-2"),
+        downloadButton(
+            "downloadData",
+            "Download this list (CSV)",
+            class = "btn-outline-primary btn-sm"
+        ),
+        tags$div(
+            class = "form-text",
+            "A table with the projects that match your filters, with their full abstracts."
+        )
     ),
-    tabPanel('Popular datasets',
-        DT::dataTableOutput('popular')
+    tags$div(
+        class = "hero",
+        tags$h1(class = "hero-title", "Find RNA-seq data in recount2"),
+        tags$p(
+            class = "hero-lead",
+            "recount2 has uniformly processed human RNA-seq gene, exon, exon-exon junction, and transcript counts for ",
+            tags$strong(fmt_num(n_projects), " projects"),
+            " (studies) with ",
+            tags$strong(fmt_num(n_samples), " samples", .noWS = "after"),
+            ", including GTEx and TCGA. ",
+            "This app helps you find a project and gives you the R code or the links to download its data. ",
+            tags$a(href = "#", class = "go-tab", `data-tab` = "about", "Learn more about recount2.", .noWS = "after")
+        ),
+        tags$div(
+            class = "alert alert-info d-flex gap-3 align-items-start py-2 recount3-note",
+            role = "note",
+            icon("circle-info", class = "mt-1"),
+            tags$div(
+                tags$strong("Looking for more data? "),
+                ext_link("recount3", recount3_url),
+                " is the newer version of this project, with many more samples from human, mouse, and other organisms. Find its projects with the ",
+                ext_link("recount3 study explorer", recount3_explorer_url),
+                "."
+            )
+        ),
+        tags$div(
+            class = "how-steps",
+            how_step(
+                "1",
+                "Find a project",
+                "Search and filter the table, then click a row."
+            ),
+            how_step(
+                "2",
+                "Pick how to get the data",
+                "R code (recommended) or the links to the files."
+            ),
+            how_step(
+                "3",
+                "Analyze it",
+                "Use the counts and sample information in R or your own tools."
+            )
+        )
     ),
-    tabPanel('GTEx',
-        p('This tab shows the information for the GTEx project. Due to its size, we also provide ranged summarized experiment objects (RSE) by tissue at the gene and exon levels.'),
-        DT::dataTableOutput('gtex')
+    card(
+        class = "projects-card",
+        card_header(
+            class = "d-flex flex-wrap justify-content-between align-items-center gap-2",
+            tags$span(class = "card-step", "1. Find a project"),
+            tags$span(class = "small text-muted", textOutput("n_shown", inline = TRUE))
+        ),
+        card_body(
+            tags$p(
+                class = "small text-muted mb-2",
+                icon("hand-pointer"),
+                " Click a row to select a project."
+            ),
+            DTOutput("metadata", height = "auto", fill = FALSE)
+        )
     ),
-    tabPanel('TCGA',
-        p('This tab shows the information for the TCGA project. Due to its size, we also provide ranged summarized experiment objects (RSE) by tissue at the gene and exon levels.'),
-        DT::dataTableOutput('tcga')
+    tags$div(id = "project-details", uiOutput("project_details"))
+)
+
+## Map of the visitors to the recount2 websites. loading = "lazy" only loads
+## it when the About tab is opened.
+visitors_card <- card(
+    card_header("Where recount2 visitors come from"),
+    card_body(
+        tags$p(
+            class = "text-muted",
+            "The number of visitors to the recount2 websites (this app and the ",
+            ext_link("recount R package website", recount_pkgdown_url),
+            ") by country, from Google Analytics. ",
+            ext_link("Open the full report", visitors_report_url),
+            "."
+        ),
+        tags$iframe(
+            src = visitors_embed_url,
+            title = "Visitors to the recount2 websites by country",
+            loading = "lazy",
+            class = "visitors-map",
+            allowfullscreen = NA,
+            sandbox = "allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        )
+    )
+)
+
+## R session information, to help diagnose problems with the app
+session_info_card <- card(
+    card_header("App information"),
+    card_body(
+        tags$p(
+            class = "text-muted",
+            "The versions of R and of the R packages that this app uses, from this R code. If you report a problem with the app, please include this information."
+        ),
+        code_block(session_info_code, "session-info-code"),
+        tags$details(
+            class = "session-info",
+            tags$summary("Show the R session information"),
+            code_block(session_info_text, "session-info", language = "Output")
+        )
+    )
+)
+
+help_panel <- tags$div(
+    class = "container-lg py-3 help-page",
+    tags$h1(class = "hero-title", "How to use the recount2 website"),
+    layout_columns(
+        col_widths = breakpoints(sm = 12, lg = c(7, 5)),
+        card(
+            card_header("Step by step"),
+            card_body(
+                tags$ol(
+                    class = "steps-list",
+                    tags$li(
+                        tags$strong("Find a project. "),
+                        "On the ",
+                        tags$em("Find data"),
+                        " tab, type a word in the search box (like a tissue, a disease, or a project ID) or choose a data source. Then click a row in the table to select that project."
+                    ),
+                    tags$li(
+                        tags$strong("Get the data. "),
+                        "Copy the R code (recommended) or download the files directly. If you are not sure which version of the files to use, use version 2."
+                    ),
+                    tags$li(
+                        tags$strong("Share or save. "),
+                        "The address of the page changes to point to the selected project, so you can bookmark it or share it. You can also download the list of projects that match your filters."
+                    )
+                ),
+                tags$p(
+                    class = "mb-0",
+                    "New to R? The ",
+                    ext_link("recount quick start vignette", recount_vignette_url),
+                    " shows how to install the recount R package and download a project in a few lines of code. The ",
+                    ext_link("recount workflow", recount_workflow_url),
+                    " paper shows a complete analysis."
+                )
+            )
+        ),
+        card(
+            card_header("Need help?"),
+            card_body(
+                tags$ul(
+                    class = "mb-0",
+                    tags$li(ext_link("recount R package documentation", recount_pkgdown_url)),
+                    tags$li(
+                        "Questions about the recount R package: the ",
+                        ext_link("Bioconductor support website", "https://support.bioconductor.org/tag/recount"),
+                        " (use the ",
+                        tags$code("recount"),
+                        " tag). Check ",
+                        ext_link(
+                            "how to ask for help for Bioconductor packages",
+                            "http://lcolladotor.github.io/2017/03/06/How-to-ask-for-help-for-Bioconductor-packages/"
+                        ),
+                        "."
+                    ),
+                    tags$li(
+                        "Problems with this website or with reproducing recount2: the ",
+                        ext_link("recount-website issues", "https://github.com/leekgroup/recount-website/issues"),
+                        "."
+                    ),
+                    tags$li(
+                        "How to cite recount2: see the ",
+                        tags$a(href = "#", class = "go-tab", `data-tab` = "about", "publications", .noWS = "after"),
+                        "."
+                    )
+                )
+            )
+        )
     ),
-    tabPanel('Documentation',
-        h3('recount2 objects documentation'),
-        p('All columns of the table below are sortable and searchable. The columns are as follows:'),
-        h5('accession'),
-        p('The SRA accession identifier for the study. The link points to SRA for a full description of the study.'),
-        h5('number of samples'),
-        p('The total number of samples available for the given study. Note that in some exceptional cases not all samples for a given study were analyzed with ', HTML('<a href="http://rail.bio" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'rail-rna\', 1)">Rail-RNA</a>.')),
-        h5('species'),
-        p('The species of the samples under study.'),
-        h5('abstract'),
-        p('The abstract describing the study as provided by SRA via the ', HTML('<a href="http://bioconductor.org/packages/SRAdb" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-SRAdb\', 1)">SRAdb</a>'), ' Bioconductor package.'),
-        h5('RSE gene'),
-        p('The RangedSummarizedExperiment object for the counts summarized at the gene level using the Gencode v25 (GRCh38.p7, CHR) annotation as provided by ', HTML('<a href="https://www.gencodegenes.org/releases/25.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'gencode\', 1)">Gencode</a>. Note that the GRanges object recount::recount_genes includes bp_length as a metadata column which is the sum of the exon widths. If two exons are overlapping, the overlapped bases are only counted once.')),
-        h5('counts gene'),
-        p('A tsv file with the count matrix used to create the RangedSummarizedExperiment object at the gene level. Version 2 files include the gene ids in an extra column.'),
-        h5('RSE exon'),
-        p('The RangedSummarizedExperiment object for the counts summarized at the exon level using the Gencode v25 (GRCh38.p7, CHR) annotation as provided by ', HTML('<a href="https://www.gencodegenes.org/releases/25.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'gencode\', 1)">Gencode</a>. This GRangesList object recount::recount_exons has 1 element per gene. For each gene this object contains the reduced exons (version 1) or disjoint exons (version 2) such that they are non-overlapping within a gene. See the version section below for more information.')),
-        h5('counts exon'),
-        p('A tsv file with the count matrix used to create the RangedSummarizedExperiment object at the exon level.'),
-        h5('RSE junctions'),
-        p('The RangedSummarizedExperiment object for the counts summarized at the junction level. This GRanges object has 1 element per junction. For each junction this object contains the transcript names for the Gencode v24 junctions, transcript names and gene ids matching those used in the RSE objects at the gene or exon levels (based on Gencode v25 CHR regions), junction class, proposed gene ids and symbols. The junction ids match those used in the jx_cov and jx_bed files explained below. This file is present only if the project has at least one junction detected.'),
-        h5('counts jx'),
-        p('A tsv file with the count matrix used to create the RangedSummarizedExperiment object at the junction level. This file is present only if the project has at least one junction detected.'),
-        h5('RSE transcript'),
-        p('A RangedSummarizedExperiment object with the transcript quantifications as done by Fu et al, bioRxiv, 2018.'),
-        h5('Junction raw coverage file'),
-        HTML('The link jx_cov points to the raw junction coverage file that contains the junction ids (comma-separated), the sample ids (comma-separated), and the actual coverage value for the junction. Sample ids can be matched to run and project accession numbers using <a href="https://jhubiostatistics.shinyapps.io/recount/sample_ids.tsv" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'sample-ids\', 1)">sample_ids.tsv</a> (junction id, project accession, run accession).'),
-        h5('Junction BED file'),
-        p('The link jx_bed points to the BED file with one entry per junction present in the given project. The name of the junction includes the junction id, the donor, acceptor, and overall (if present in both) transcript names based on Gencode v24. See the known issues for an important detail on these BED files.'),
-        h5('phenotype'),
-        p('The phenotype information (sample metadata) in a tsv file used for both RangedSummarizedExperiment objects. The table includes the SRA study id, the SRA sample id, the SRA experiment id, the SRA run id, the reads counts as reported by SRA, the number of reads aligned by Rail-RNA, the proportion of reads reported by SRA that aligned, whether the sample was paired-end or not, whether we think SRA misreported the paired-end label, the number of mapped read count by Rail-RNA, the coverage AUC, the ', HTML('<a href="http://www.cs.cmu.edu/~ckingsf/sharq/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'sharq\', 1)">SHARQ prototype</a>'), ' tissue, the ', HTML('<a href="http://www.cs.cmu.edu/~ckingsf/sharq/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'sharq\', 1)">SHARQ prototype</a>'), ' cell type, the biosample sumbmission date, the biosample publication date, the biosample update date, the average read length, the GEO accession id, the sample title as extracted from GEO, the sample characteristics as extracted from GEO, and the name of the coverage bigWig file.'),
-        h5('files info'),
-        p('A tsv file with the names of the uploaded files, the md5sum, the size in bytes and the url to download the actual files. Version 2 includes the md5sum for the transcript files.'),
-        h5('Annotation used'),
-        p('The Gencode v25 GFF3 file with the comprehensive gene annotation (CHR regions) is available at the ', HTML('<a href="https://www.gencodegenes.org/releases/25.html" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'gencode\', 1)">Gencode website</a>.')),
-        h5('FANTOM-CAT/recount2 RSE file'),
-        p('RangedSummarizedExperiment object with the FANTOM-CAT/recount2 annotation counts. See', HTML('<a href="https://www.biorxiv.org/content/10.1101/659490v1" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'fc-biorxiv\', 1)">Imada, Sanchez et al, bioRxiv, 2019</a>'), ' for more information on how this annotation was determined. The rowRanges() slot is a GRangesList with one element per gene, and then exons coordinates for that given gene. For the md5sum and file size information for these files, please check the ', HTML('<a href="https://github.com/leekgroup/recount-website/blob/master/fileinfo/fc_rc_files_info.tsv" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'fc-biorxiv\', 1)">fc_rc_files_info.tsv</a>'), ' file.'),
-        tags$hr(),
-        h3('Getting started with RangedSummarizedExperiment objects'),
-        p('Check out the ', HTML('<a href="http://bioconductor.org/packages/recount" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-recount\', 1)">recount</a>'), ' Bioconductor package for how to download data from the recount2 project and get started with your own analysis. The ', HTML('<a href="http://leekgroup.github.io/recount/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'vignette-recount\', 1)">quick start vignette</a>'), ' is particularly helpful. For more details check the ', HTML('<a href="http://bioconductor.org/packages/SummarizedExperiment" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-SE\', 1)">SummarizedExperiment</a>'), ' Bioconductor package for an overview on RangedSummarizedExperiment objects. Most RNA-seq differential expression Bioconductor packages use them. In particular, the vignette of the ', HTML('<a href="http://bioconductor.org/packages/DESeq2" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-DESeq2\', 1)">DESeq2</a>'), ' Bioconductor package shows in detail how to perform an analysis with them. You might also want to use the ', HTML('<a href="http://bioconductor.org/packages/DEFormats" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-DEFormats\', 1)">DEFormats</a>'), ' Bioconductor package for converting these objects to other formats.'),
-        tags$hr(),
-        h3('Difference between versions'),
-        h5('Version 1: reduced exons'),
-        p('Exon counts are derived from reduced exons, such that each exonic base is only counted once.'),
-        h5('Version 2: disjoint exons, released January 12, 2018'),
-        p('Exon counts are derived from disjoint exons, which also result in each exonic based being counted just once. However, disjoint exons are more useful than reduced exons because it is possible to reconstruct the actual exons with these counts. The following code might be helpful to understand the difference.'),
-        h5('Version 2: transcript RSE files, May, 2018'),
-        p('Transcript RSE files were re-calculated by Fu et al. For details check the second version of the pre-print.'),
-        includeMarkdown('reducedexons.md'),
-        p('We realized this in the peer-review process of the recount workflow paper. For backward compatibility, we provide both versions of files. The disjoint exon count files are larger than the reduced exon counts. The gene counts did not change between versions, just a handful of gene symbols, for which we updated the gene files. The gene count text files (counts_gene.tsv.gz) now include the gene ids as an extra column as was requested by several users. The file information document now includes the md5sum for the new files (including the transcript files).'),
-        tags$hr(),
-        h3('Code used'),
-        HTML('The code for analyzing the <a href="http://rail.bio" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'rail-rna\', 1)">Rail-RNA</a> output and creating this website is available via <a href="https://github.com/leekgroup/recount-website" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'github-recount-web\', 1)">GitHub</a>.'),
-        tags$hr(),
-        h3('Known issues'),
-        tags$li('Rail-RNA run on SRA data'),
-        HTML('Check the <a href="https://github.com/nellore/runs/blob/master/sra/v2/hg38/NOTES">NOTES</a> on the Rail-RNA run on SRA data (version 2) which describes why some samples were discarded. Also check this <a href="https://github.com/leekgroup/recount-website/issues/11">known issue</a> listing the samples with 0 reads downloaded that are then missing from the RSE files.'),
-        tags$li('Single-cell studies with pooled samples'),
-        HTML('Some single-cell studies like SRP058046 sequenced more than one single-cell but are available only as a pooled sample from the Sequence Read Archive. Currently these studies might not be useful for differential expression analysis via recount2 but can be used for checking if a given exon-exon junction is present or if a given region is expressed. Reported by <a href="https://www.helmholtz-muenchen.de/icb/">Lukas Simon</a>.'),
-        tags$li('BED files have the right end off by 1 base pair'),
-        HTML('Check the R code we used to read in these BED files <a href="https://github.com/leekgroup/recount-website/blob/master/rse/create_rse.R#L341-L346">here</a>. The coordinates in these files are end of exon1 + 1, start of exon2 -1 in zero-based coordinates and should have been end of exon1 + 1, start of exon 2 in zero-based coordinates to be a <a href="https://genome.ucsc.edu/FAQ/FAQformat#format1">proper BED file</a>.'),
-        h5('Found an issue?'),
-        HTML('If you found an issue with recount2, please email us or describe the problem at the <a href="https://github.com/leekgroup/recount-website/issues">recount-website issue tracker</a>. Thank you!'),
-        h3('FAQ'),
-        tags$li('When is the next version going to be released? We are currently (summer 2018) determining what will be the next phase of the recount project. Please stay tuned, thanks!')
+    card(
+        card_header("Glossary"),
+        card_body(
+            tags$p(
+                class = "text-muted",
+                "The words and files used in recount2 and in this app, in plain language."
+            ),
+            accordion(
+                open = FALSE,
+                multiple = TRUE,
+                glossary_item(
+                    "Project",
+                    tags$p(
+                        "A set of samples that were sequenced together, usually one study. SRA projects have IDs like SRP009615 (SRP, ERP, or DRP followed by digits). GTEx (SRP012682) and TCGA also have files for each tissue. The number of samples is the number that recount2 analyzed with ",
+                        ext_link("Rail-RNA", "http://rail.bio"),
+                        ", which in some exceptional cases is not all the samples of a study."
+                    )
+                ),
+                glossary_item(
+                    "Abstract",
+                    tags$p(
+                        "The abstract describing the study, as provided by SRA via the ",
+                        ext_link("SRAdb", "https://bioconductor.org/packages/SRAdb"),
+                        " Bioconductor package."
+                    )
+                ),
+                glossary_item(
+                    "RangedSummarizedExperiment (RSE)",
+                    tags$p(
+                        "The R object, saved in an .Rdata file, that keeps together the counts, the information about each sample (",
+                        tags$code("colData()"),
+                        "), and the information about each gene, exon, or junction (",
+                        tags$code("rowRanges()"),
+                        "). Most RNA-seq differential expression Bioconductor packages use them: the ",
+                        ext_link("DESeq2", "https://bioconductor.org/packages/DESeq2"),
+                        " vignette shows an analysis with them, and the ",
+                        ext_link("DEFormats", "https://bioconductor.org/packages/DEFormats"),
+                        " package converts them to other formats. ",
+                        ext_link("SummarizedExperiment documentation", "https://bioconductor.org/packages/SummarizedExperiment"),
+                        "."
+                    )
+                ),
+                glossary_item(
+                    "Gene and exon counts",
+                    tags$p(
+                        "The counts summarized at the gene or exon level with the ",
+                        ext_link("Gencode v25", gencode_url),
+                        " (GRCh38.p7, CHR) annotation, as RSE objects and as count tables (tsv files). The counts are the sum of the base-pair coverage, not the number of reads: use ",
+                        tags$code("recount::scale_counts()"),
+                        " to scale them to read counts. The GRanges object ",
+                        tags$code("recount::recount_genes"),
+                        " has the ",
+                        tags$code("bp_length"),
+                        " of each gene, the sum of its exon widths, where overlapping bases are counted once. The GRangesList ",
+                        tags$code("recount::recount_exons"),
+                        " has one element per gene with its reduced exons (version 1) or disjoint exons (version 2), which don't overlap within a gene. The version 2 gene count tables include the gene IDs as an extra column."
+                    )
+                ),
+                glossary_item(
+                    "Exon-exon junctions",
+                    tags$p(
+                        "The RSE object and the count table of the junctions have one row per junction, with the transcript names for the Gencode v24 junctions, the transcript names and gene IDs that match the gene and exon files, the junction class, and proposed gene IDs and symbols. They are only available if the project has at least one junction. ",
+                        tags$strong("jx_cov"),
+                        " is the raw junction coverage file, with the junction IDs, the sample IDs (comma-separated), and the coverage of each junction; you can match its sample IDs to the project and run accession numbers with ",
+                        tags$a(href = "sample_ids.tsv", "sample_ids.tsv", .noWS = "outside"),
+                        ". ",
+                        tags$strong("jx_bed"),
+                        " is a BED file with one entry per junction of the project; the name of each junction has its ID and its donor, acceptor, and overall transcript names from Gencode v24 (see the known issues below)."
+                    )
+                ),
+                glossary_item(
+                    "Transcripts",
+                    tags$p(
+                        "RSE objects with the transcript quantifications by ",
+                        ext_link("Fu et al, bioRxiv, 2018", "https://www.biorxiv.org/content/10.1101/247346"),
+                        ". Version 2 is from May 2018."
+                    )
+                ),
+                glossary_item(
+                    "Sample information (phenotype)",
+                    tags$p(
+                        "A tsv file with the information about each sample, which is also in the RSE objects: the SRA study, sample, experiment, and run IDs, the number of reads reported by SRA, the number of reads aligned by Rail-RNA and the proportion of reads that aligned, whether the sample is paired-end and whether SRA misreported it, the mapped read count, the coverage AUC, the ",
+                        ext_link("SHARQ", "http://www.cs.cmu.edu/~ckingsf/sharq/"),
+                        " tissue and cell type, the BioSample submission, publication, and update dates, the average read length, the GEO accession, the GEO sample title and characteristics, and the name of the coverage BigWig file."
+                    )
+                ),
+                glossary_item(
+                    "Files information",
+                    tags$p(
+                        "A tsv file with the names of the files of the project, their md5sum, their size in bytes, and the URL to download them. Version 2 includes the md5sum of the transcript files."
+                    )
+                ),
+                glossary_item(
+                    "FANTOM-CAT",
+                    tags$p(
+                        "RSE objects with the counts for the FANTOM-CAT/recount2 annotation, described by ",
+                        ext_link("Imada, Sanchez et al, bioRxiv, 2019", "https://www.biorxiv.org/content/10.1101/659490v1"),
+                        ". Their rowRanges() is a GRangesList with one element per gene and the exon coordinates of each gene. The md5sum and size of these files are in ",
+                        ext_link("fc_rc_files_info.tsv", "https://github.com/leekgroup/recount-website/blob/master/fileinfo/fc_rc_files_info.tsv"),
+                        "."
+                    )
+                ),
+                glossary_item(
+                    "Annotation",
+                    tags$p(
+                        "The Gencode v25 GFF3 file with the comprehensive gene annotation (CHR regions) is on the ",
+                        ext_link("Gencode website", gencode_url),
+                        "."
+                    )
+                )
+            )
+        )
     ),
-    tabPanel('Download data with R',
-        p('The following R code shows how to use the', HTML('<a href="http://bioconductor.org/packages/recount" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'bioc-recount\', 1)">recount</a>'), 'Bioconductor package for downloading data. In this example we will download the data for study SRP009615.'),
-        includeMarkdown('download.md')
+    card(
+        card_header("Versions of the files"),
+        card_body(
+            tags$p(
+                tags$strong("Version 2 (disjoint exons, January 12, 2018). "),
+                "Use it unless you need to reproduce an older analysis. The exon counts are computed from disjoint exons, so each exonic base is counted once and you can reconstruct the counts of the original exons. The version 2 transcript files were recalculated by Fu et al in May 2018."
+            ),
+            tags$p(
+                tags$strong("Version 1 (reduced exons). "),
+                "The exon counts are computed from reduced exons, so each exonic base is also counted once, but you can't reconstruct the counts of the original exons. We realized this during the peer review of the recount workflow paper and kept both versions for backward compatibility. The disjoint exon count files are larger. The gene counts didn't change between versions, except for a handful of gene symbols."
+            ),
+            tags$p("This R code shows the difference between reduced and disjoint exons:"),
+            code_block(
+                paste0(
+                    "library(\"GenomicRanges\")\n",
+                    "exons <- GRanges(\"seq\", IRanges(start = c(1, 1, 13), end = c(5, 8, 15)))\n\n",
+                    "## 2 reduced exons: [1, 8] and [13, 15]. You can't get the counts for\n",
+                    "## exons 1 or 2.\n",
+                    "reduce(exons)\n\n",
+                    "## 3 disjoint exons: [1, 5], [6, 8], and [13, 15]. The sum of the\n",
+                    "## disjoint exons 1 and 2 is equal to exon 2.\n",
+                    "disjoin(exons)"
+                ),
+                "exons-code"
+            )
+        )
     ),
-    tabPanel('Accessing recount2 via SciServer',
-        HTML('Not everyone has over 8 terabytes of disk space available to download all the data from the recount2 project. However, thanks to <a href="http://www.sciserver.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'idies\', 1)">SciServer</a> you can access it locally via a Jupyter Notebook. If you do so and want to share your work, please let the <a href="http://www.sciserver.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'idies\', 1)">SciServer</a> maintainers know via Twitter at <a href="https://twitter.com/IDIESJHU" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'twitter-idies\', 1)">IDIESJHU</a>. The step by step instructions describing how to access recount2 via <a href="http://www.sciserver.org/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'idies\', 1)">SciServer</a> are available in the <a href="http://bioconductor.org/packages/release/bioc/vignettes/recount/inst/doc/recount-quickstart.html#accessing-recount-via-sciserver" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'vignette-recount\', 1)">recount vignette</a>.'),
-        p(HTML('<a href="http://bioconductor.org/packages/release/bioc/vignettes/recount/inst/doc/recount-quickstart.html#accessing-recount-via-sciserver" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'vignette-recount\', 1)"><img src="https://raw.githubusercontent.com/leekgroup/recount-website/master/sciserver_demo/demo1.png" align="center"/></a>'))
+    layout_columns(
+        col_widths = breakpoints(sm = 12, lg = c(6, 6)),
+        card(
+            card_header("Known issues"),
+            card_body(
+                tags$ul(
+                    tags$li(
+                        tags$strong("Rail-RNA run on SRA data. "),
+                        "Check the ",
+                        ext_link("notes", "https://github.com/nellore/runs/blob/master/sra/v2/hg38/NOTES"),
+                        " on why some samples were discarded, and ",
+                        ext_link("this issue", "https://github.com/leekgroup/recount-website/issues/11"),
+                        " with the samples with 0 reads downloaded, which are missing from the RSE files."
+                    ),
+                    tags$li(
+                        tags$strong("Single-cell studies with pooled samples. "),
+                        "Some single-cell studies, like SRP058046, sequenced more than one single cell but are only available as a pooled sample from SRA. They might not be useful for differential expression analysis, but you can use them to check if an exon-exon junction is present or if a region is expressed. Reported by ",
+                        ext_link("Lukas Simon", "https://www.helmholtz-muenchen.de/icb/"),
+                        "."
+                    ),
+                    tags$li(
+                        tags$strong("The right end of the junction BED files is off by 1 base pair. "),
+                        "The coordinates are the end of exon 1 + 1 and the start of exon 2 - 1 in zero-based coordinates, and should have been the end of exon 1 + 1 and the start of exon 2 to be a ",
+                        ext_link("proper BED file", "https://genome.ucsc.edu/FAQ/FAQformat#format1"),
+                        ". Check the ",
+                        ext_link("R code we used to read them", "https://github.com/leekgroup/recount-website/blob/master/rse/create_rse.R#L341-L346"),
+                        "."
+                    )
+                ),
+                tags$p(
+                    class = "mb-0",
+                    "Found an issue? Please describe it at the ",
+                    ext_link("recount-website issues", "https://github.com/leekgroup/recount-website/issues"),
+                    ". Thank you!"
+                )
+            )
+        ),
+        card(
+            card_header("Other ways to use recount2"),
+            card_body(
+                tags$p(
+                    tags$strong("SciServer. "),
+                    "Not everyone has over 8 terabytes of disk space to download all the recount2 data. With ",
+                    ext_link("SciServer", "https://www.sciserver.org/"),
+                    " you can use it from a Jupyter Notebook instead. The ",
+                    ext_link("recount vignette", paste0(recount_vignette_url, "#accessing-recount-via-sciserver")),
+                    " has the step by step instructions."
+                ),
+                tags$p(
+                    tags$strong("Code. "),
+                    "The code for analyzing the Rail-RNA output and making this website is on ",
+                    ext_link("GitHub", "https://github.com/leekgroup/recount-website"),
+                    "."
+                ),
+                tags$p(
+                    class = "mb-0",
+                    tags$strong("Newer data. "),
+                    ext_link("recount3", recount3_url),
+                    " has many more samples from human, mouse, and other organisms, processed with a newer pipeline."
+                )
+            )
+        )
     ),
-    tabPanel('Contribute your data',
-        h3('Contribute your data to recount2!'),
-        HTML('If you are interested in contributing your human RNA-seq data sequenced on the Illumina platform to recount2, please check how to do so at <a href="https://github.com/leekgroup/recount-contributions">recount-contributions</a>. Thank you!')
+    session_info_card
+)
+
+about_panel <- tags$div(
+    class = "container-lg py-3 help-page",
+    tags$h1(class = "hero-title", "About recount2"),
+    card(
+        card_body(
+            tags$p(
+                tags$strong("recount2"),
+                " is an online resource with RNA-seq gene and exon counts, as well as coverage BigWig files, for 2,041 different studies. It is the second generation of the ",
+                ext_link("ReCount project", "http://bowtie-bio.sourceforge.net/recount/"),
+                ". The raw sequencing data were processed with ",
+                ext_link("Rail-RNA", "http://rail.bio"),
+                " as described in the recount2 paper and in ",
+                ext_link("Nellore et al, Genome Biology, 2016", "https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-1118-6"),
+                ", which created the coverage BigWig files. For ease of statistical analysis, for each study we created count tables at the gene and exon levels and extracted the phenotype data, which we provide in their raw formats as well as in RangedSummarizedExperiment R objects (described in the ",
+                ext_link("SummarizedExperiment", "https://bioconductor.org/packages/SummarizedExperiment"),
+                " Bioconductor package). We also computed the mean coverage per study and provide it in a BigWig file, which can be used with the ",
+                ext_link("derfinder", "https://bioconductor.org/packages/derfinder"),
+                " Bioconductor package to perform annotation-agnostic differential expression analysis at the expressed regions-level as described in ",
+                ext_link("Collado-Torres et al, Nucleic Acids Research, 2017", "https://doi.org/10.1093/nar/gkw852"),
+                ". We also created the ",
+                ext_link("recount", recount_bioc_url),
+                " Bioconductor package, which allows you to search and download the data of a study. By taking care of several preprocessing steps and combining many datasets into one easily-accessible website, we make finding and analyzing RNA-seq data considerably more straightforward."
+            ),
+            tags$p(
+                class = "mb-0",
+                tags$strong("Contribute your data. "),
+                "If you are interested in contributing your human RNA-seq data sequenced on the Illumina platform to recount2, check how to do so at ",
+                ext_link("recount-contributions", "https://github.com/leekgroup/recount-contributions"),
+                "."
+            )
+        )
     ),
-    tags$hr(),
-    h3('Data license'),
-    p('The data in ', strong('recount2'), HTML(' is licensed under CC BY 4.0. The legal text can be found <a href="LICENSE.txt">here</a>.')),
-    tags$hr(),
-    h3('Acknowledgements'),
-    p('This research was supported by NIH R01 GM105705. LCT was supported by Consejo Nacional de Ciencia y Tecnología México 351535. LCT and AEJ were supported by NIH 1R21MH109956-01. Amazon Web Services experiments were supported by AWS in Education research grants. Storage costs on S3 for TCGA runs were partially covered by a grant from Seven Bridges Genomics for use of the Cancer Genomics Cloud.'),
-	p(strong('recount2'), ' is hosted on ', HTML('<a href="http://www.sciserver.org" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'sciserver\', 1)">SciServer</a>,'), 'a collaborative research environment for large-scale data-driven science. It is being developed at, and administered by, the ', HTML('<a href="http://idies.jhu.edu/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'idies\', 1)">Institute for Data Intensive Engineering and Science (IDIES)</a>'), ' at Johns Hopkins University. SciServer is funded by the National Science Foundation Award ACI-1261715.'),
-    p(HTML('<a href="http://idies.jhu.edu/" onclick="ga(\'send\', \'event\', \'click\', \'link\', \'idies\', 1)"><img src="http://idies.jhu.edu/wp-content/themes/idies/assets/img/idieslogo.png" align="right"/></a>')),
-    tags$br(),
-    tags$br(),
-    tags$br(),
-    tags$br()
-))
+    card(
+        card_header("Publications"),
+        card_body(
+            tags$h2(class = "h6", "Main publication"),
+            tags$ul(
+                class = "publications",
+                publication(
+                    "<b>Collado-Torres L</b>, <b>Nellore A</b>, Kammers K, Ellis SE, Taub MA, Hansen KD, Jaffe AE, Langmead B, Leek JT",
+                    "Reproducible RNA-seq analysis using recount2",
+                    "http://www.nature.com/nbt/journal/v35/n4/full/nbt.3838.html",
+                    "Nature Biotechnology",
+                    2017,
+                    "10.1038/nbt.3838"
+                )
+            ),
+            tags$h2(class = "h6", "Related publications"),
+            tags$ul(
+                class = "publications mb-0",
+                publication(
+                    "<b>Nellore A</b>, Collado-Torres L, Jaffe AE, Alquicira-Hernández J, Wilks C, Pritt J, Morton J, Leek JT, Langmead B",
+                    "Rail-RNA: scalable analysis of RNA-seq splicing and coverage",
+                    "https://academic.oup.com/bioinformatics/article/33/24/4033/2525684",
+                    "Bioinformatics",
+                    2017,
+                    "10.1093/bioinformatics/btw575"
+                ),
+                publication(
+                    "<b>Nellore A</b>, Wilks C, Hansen KD, Leek JT, Langmead B",
+                    "Rail-dbGaP: analyzing dbGaP-protected data in the cloud with Amazon Elastic MapReduce",
+                    "https://academic.oup.com/bioinformatics/article/32/16/2551/1743271",
+                    "Bioinformatics",
+                    2016,
+                    "10.1093/bioinformatics/btw177"
+                ),
+                publication(
+                    "<b>Nellore A</b>, Jaffe AE, Fortin JP, Alquicira-Hernández J, Collado-Torres L, Wang S, Phillips RA, Karbhari N, Hansen KD, Langmead B, Leek JT",
+                    "Human splicing diversity and the extent of unannotated splice junctions across human RNA-seq samples on the Sequence Read Archive",
+                    "https://genomebiology.biomedcentral.com/articles/10.1186/s13059-016-1118-6",
+                    "Genome Biology",
+                    2016,
+                    "10.1186/s13059-016-1118-6"
+                ),
+                publication(
+                    "<b>Ellis SE</b>, Collado-Torres L, Jaffe AE, Leek JT",
+                    "Improving the value of public RNA-seq expression data by phenotype prediction",
+                    "https://doi.org/10.1093/nar/gky102",
+                    "Nucleic Acids Research",
+                    2018,
+                    "10.1093/nar/gky102"
+                ),
+                publication(
+                    "<b>Collado-Torres L</b>, Nellore A, Jaffe AE",
+                    "recount workflow: Accessing over 70,000 human RNA-seq samples with Bioconductor",
+                    "https://f1000research.com/articles/6-1558/v1",
+                    "F1000Research",
+                    2017,
+                    "10.12688/f1000research.12223.1"
+                ),
+                publication(
+                    "<b>Wilks C</b>, Gaddipati P, Nellore A, Langmead B",
+                    "Snaptron: querying splicing patterns across tens of thousands of RNA-seq samples",
+                    "https://academic.oup.com/bioinformatics/article/34/1/114/4101942",
+                    "Bioinformatics",
+                    2018,
+                    "10.1093/bioinformatics/btx547"
+                ),
+                publication(
+                    "<b>Fu J</b>, Kammers K, Nellore A, Collado-Torres L, Leek JT, Taub MA",
+                    "RNA-seq transcript quantification from reduced-representation data in recount2",
+                    "https://www.biorxiv.org/content/early/2018/05/25/247346",
+                    "bioRxiv",
+                    2018,
+                    "10.1101/247346"
+                ),
+                publication(
+                    "<b>Kuri-Magaña H</b>, Collado-Torres L, Jaffe AE, Valdovinos-Torres H, Ovilla-Muñoz M, Téllez-Sosa JM, Bonifaz-Alfonzo LC, Martínez-Barnetche J",
+                    "Non-coding Class Switch Recombination-Related Transcription in Human Normal and Pathological Immune Responses",
+                    "https://www.frontiersin.org/articles/10.3389/fimmu.2018.02679/full",
+                    "Front. Immunol.",
+                    2018,
+                    "10.3389/fimmu.2018.02679"
+                ),
+                publication(
+                    "<b>Ling JP</b>, Wilks C, Charles R, Ghosh D, Liang L, Santiago CP, Pang B, Venkataraman A, Clark BS, Nellore A, Langmead B, Blackshaw S",
+                    "ASCOT identifies key regulators of neuronal subtype-specific splicing",
+                    "https://www.biorxiv.org/content/10.1101/501882v1",
+                    "bioRxiv",
+                    2018,
+                    "10.1101/384172"
+                ),
+                publication(
+                    "<b>Madugundu AK</b>, Na CH, Nirujogi RS, Renuse S, Kim KP, Burns KH, Wilks C, Langmead B, Ellis SE, Collado-Torres L, Halushka MK, Kim M-S, Pandey A",
+                    "Integrated transcriptomic and proteomic analysis of primary human umbilical vein endothelial cells",
+                    "https://onlinelibrary.wiley.com/doi/10.1002/pmic.201800315",
+                    "Proteomics",
+                    2019,
+                    "10.1002/pmic.201800315"
+                ),
+                publication(
+                    "<b>Razmara A</b>, Ellis SE, Sokolowski DJ, Davis S, Wilson MD, Leek JT, Jaffe AE, Collado-Torres L",
+                    "recount-brain: a curated repository of human brain RNA-seq datasets metadata",
+                    "https://www.biorxiv.org/content/10.1101/618025v1",
+                    "bioRxiv",
+                    2019,
+                    "10.1101/618025"
+                ),
+                publication(
+                    "<b>Imada EL</b>, <b>Sanchez DF</b>, Collado-Torres L, Wilks C, Matam T, Dinalankara W, Stupnikov A, Lobo-Pereira F, Yip CW, Yasuzawa K, Kondo N, Itoh M, Suzuki H, Kasukawa T, Hon CC, de Hoon H, Shin JW, Carninci P, FANTOM consortium, Jaffe AE, Leek JT, Favorov A, Franco GR, Langmead B, Marchionni L",
+                    "Recounting the FANTOM Cage Associated Transcriptome",
+                    "https://www.biorxiv.org/content/10.1101/659490v1",
+                    "bioRxiv",
+                    2019,
+                    "10.1101/659490"
+                )
+            )
+        )
+    ),
+    layout_columns(
+        col_widths = breakpoints(sm = 12, lg = c(5, 7)),
+        card(
+            card_header("Authors"),
+            card_body(
+                tags$ul(
+                    class = "mb-0",
+                    tags$li(ext_link("Leonardo Collado-Torres", "http://lcolladotor.github.io/about.html")),
+                    tags$li(ext_link("Abhinav Nellore", "http://nellore.bio/")),
+                    tags$li(ext_link("Kai Kammers", "http://www.biostat.jhsph.edu/~kkammers/index.html")),
+                    tags$li(ext_link("Shannon E Ellis", "http://jtleek.com/people/")),
+                    tags$li(ext_link("Margaret A Taub", "http://biostat.jhsph.edu/~mtaub/About.html")),
+                    tags$li(ext_link("Kasper D Hansen", "http://www.hansenlab.org/")),
+                    tags$li(ext_link("Andrew E Jaffe", "http://aejaffe.com/")),
+                    tags$li(ext_link("Ben Langmead", "http://www.cs.jhu.edu/~langmea/")),
+                    tags$li(ext_link("Jeff Leek", "http://jtleek.com/"))
+                )
+            )
+        ),
+        card(
+            card_header("License and acknowledgements"),
+            card_body(
+                tags$p(
+                    "The data in ",
+                    tags$strong("recount2"),
+                    " are licensed under CC BY 4.0. The legal text is ",
+                    tags$a(href = "LICENSE.txt", "here", .noWS = "outside"),
+                    "."
+                ),
+                tags$p(
+                    "This research was supported by NIH R01 GM105705. LCT was supported by Consejo Nacional de Ciencia y Tecnología México 351535. LCT and AEJ were supported by NIH 1R21MH109956-01. Amazon Web Services experiments were supported by AWS in Education research grants. Storage costs on S3 for TCGA runs were partially covered by a grant from Seven Bridges Genomics for use of the Cancer Genomics Cloud."
+                ),
+                tags$p(
+                    class = "mb-0",
+                    tags$strong("recount2"),
+                    " is hosted on ",
+                    ext_link("SciServer", "https://www.sciserver.org/"),
+                    ", a collaborative research environment for large-scale data-driven science. It is being developed at, and administered by, the ",
+                    ext_link("Institute for Data Intensive Engineering and Science (IDIES)", "https://idies.jhu.edu/"),
+                    " at Johns Hopkins University. SciServer is funded by the National Science Foundation Award ACI-1261715."
+                )
+            )
+        )
+    ),
+    visitors_card
+)
+
+page_navbar(
+    id = "nav",
+    title = tags$span(
+        class = "d-flex align-items-center gap-2",
+        tags$img(src = "recount2-logo.png", alt = "recount2", class = "brand-logo")
+    ),
+    window_title = "recount2: analysis-ready RNA-seq gene and exon counts",
+    theme = app_theme,
+    fillable = FALSE,
+    navbar_options = navbar_options(bg = "#FFFFFF", theme = "light"),
+    header = tags$head(
+        tags$link(rel = "icon", type = "image/svg+xml", href = "favicon.svg"),
+        tags$link(rel = "icon", type = "image/png", sizes = "32x32", href = "favicon-32x32.png"),
+        tags$link(rel = "alternate icon", href = "favicon.ico"),
+        tags$link(rel = "apple-touch-icon", href = "apple-touch-icon.png"),
+        tags$meta(
+            name = "description",
+            content = "Find recount2 RNA-seq projects and get the R code or the links to download their gene, exon, junction, and transcript counts."
+        ),
+        tags$script(src = "google-analytics.js"),
+        tags$link(rel = "stylesheet", href = "styles.css"),
+        tags$script(src = "app.js")
+    ),
+    nav_panel("Find data", value = "find", icon = icon("magnifying-glass"), find_panel),
+    nav_panel("Help", value = "help", icon = icon("circle-question"), help_panel),
+    nav_panel("About", value = "about", icon = icon("circle-info"), about_panel),
+    nav_spacer(),
+    nav_item(ext_link(
+        tagList(icon("book"), " recount package"),
+        recount_pkgdown_url,
+        class = "nav-link"
+    )),
+    nav_item(ext_link(
+        tagList(icon("github"), " GitHub"),
+        "https://github.com/leekgroup/recount-website",
+        class = "nav-link"
+    ))
+)
