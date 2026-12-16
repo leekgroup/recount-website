@@ -97,6 +97,7 @@ rsconnect::deployApp(
         file.path("www", c(
             "styles.css",
             "app.js",
+            "ga-map.js",
             "google-analytics.js",
             "favicon.svg",
             "favicon-32x32.png",
