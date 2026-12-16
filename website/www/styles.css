@@ -373,11 +373,9 @@ table.dataTable tr.selected .mobile-title {
     margin-bottom: 0.1rem;
 }
 
-/* Map of the visitors, embedded from Data Studio */
+/* Map of the visitors, embedded from Data Studio by ga-map.js */
 .visitors-map {
     width: 100%;
-    aspect-ratio: 1000 / 450;
-    border: 0;
 }
 
 /* Files of a project */

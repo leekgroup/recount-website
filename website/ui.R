@@ -183,13 +183,15 @@ visitors_card <- card(
             ext_link("Open the full report", visitors_report_url),
             "."
         ),
-        tags$iframe(
-            src = visitors_embed_url,
-            title = "Visitors to the recount2 websites by country",
-            loading = "lazy",
-            class = "visitors-map",
-            allowfullscreen = NA,
-            sandbox = "allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        ## Drawn by www/ga-map.js: the whole report on wide screens, and its
+        ## map and table stacked on narrow ones. The positions in data-parts
+        ## are in pixels on the report's 1000 x 450 canvas in Data Studio.
+        tags$div(
+            class = "ga-map visitors-map",
+            `data-src` = visitors_embed_url,
+            `data-title` = "Visitors to the recount2 websites by country",
+            `data-canvas` = "1000x450",
+            `data-parts` = "map:21,32,563,398;table:584,32,400,398"
         )
     )
 )
@@ -702,7 +704,8 @@ page_navbar(
         ),
         tags$script(src = "google-analytics.js"),
         tags$link(rel = "stylesheet", href = "styles.css"),
-        tags$script(src = "app.js")
+        tags$script(src = "app.js"),
+        tags$script(src = "ga-map.js")
     ),
     nav_panel("Find data", value = "find", icon = icon("magnifying-glass"), find_panel),
     nav_panel("Help", value = "help", icon = icon("circle-question"), help_panel),
