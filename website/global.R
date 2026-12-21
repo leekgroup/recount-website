@@ -188,9 +188,9 @@ fmt_num <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE
 ## recount2 websites (this one and the recount R package website) by country,
 ## from the recount2 Google Analytics property (G-3TH8324PW3)
 visitors_embed_url <-
-    "https://datastudio.google.com/embed/reporting/20a077bb-0e3d-4e26-81ac-6c8a2883de38/page/fMUFG"
+    "https://datastudio.google.com/embed/reporting/6bf37d0f-fe87-4e76-bdf0-cf9366500685/page/U2eFG"
 visitors_report_url <-
-    "https://datastudio.google.com/reporting/20a077bb-0e3d-4e26-81ac-6c8a2883de38"
+    "https://datastudio.google.com/reporting/6bf37d0f-fe87-4e76-bdf0-cf9366500685"
 
 ## R session information, shown at the end of the Help tab because it's
 ## useful for diagnosing problems with the app. It's computed once, when the
